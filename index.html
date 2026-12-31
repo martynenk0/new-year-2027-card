@@ -63,6 +63,17 @@ body{background-image:var(--grain),radial-gradient(ellipse at 50% 35%,#3e2d29 0%
 .action,.leaf{touch-action:manipulation}
 
 .message .type-char{font-weight:inherit;position:relative;visibility:visible}.message.typing .type-char:not(.typed){visibility:hidden}.message.typing .type-char.current:after{content:"";position:absolute;right:-2px;top:17%;height:72%;width:1px;background:currentColor;opacity:.7}.message.typing{animation:none!important}.face.back{grid-template-rows:1fr;padding:15px 15px 17px}.photo-frame{width:min(80%,275px)}
+
+/* One synchronized 3D motion; the background particles stay behind opaque paper. */
+#snow{z-index:0}
+main{z-index:1}
+.scene{--motion:1.45s;--ease:cubic-bezier(.40,.02,.22,1);transition:height var(--motion) var(--ease)}
+.book{transition:transform var(--motion) var(--ease);will-change:transform}
+.leaf{transition:transform var(--motion) var(--ease);will-change:transform}
+.eyebrow{transition:margin-bottom var(--motion) var(--ease),opacity .4s}
+.action{transition:margin-top var(--motion) var(--ease),transform .18s,background .25s}
+.face.front{background-color:#55242f}
+.face.back,.base{background-color:#f4ebdf}
 </style></head><body>
 <canvas id="snow" aria-hidden="true"></canvas><main id="main">
 <div class="eyebrow" id="eyebrow">31.12.2026</div>
@@ -92,9 +103,9 @@ function prepareType(){
 }
 prepareType();
 function resetType(){clearTimeout(typingTimer);message.classList.remove('typing');for(const c of chars)c.classList.remove('typed','current')}
-function startType(){resetType();if(reduced)return;message.classList.add('typing');let i=0;function next(){if(!open)return;if(i>0)chars[i-1].classList.remove('current');if(i>=chars.length){message.classList.remove('typing');return}const c=chars[i++];c.classList.add('typed','current');typingTimer=setTimeout(next,c.textContent===' '?18:38)}typingTimer=setTimeout(next,860)}
+function startType(){resetType();if(reduced)return;message.classList.add('typing');let i=0;function next(){if(!open)return;if(i>0)chars[i-1].classList.remove('current');if(i>=chars.length){message.classList.remove('typing');return}const c=chars[i++];c.classList.add('typed','current');typingTimer=setTimeout(next,c.textContent===' '?18:38)}typingTimer=setTimeout(next,1150)}
 
-async function turn(){if(!await ready)return;scene.classList.add('armed');open=!open;scene.classList.toggle('open',open);main.classList.toggle('opened',open);cover.setAttribute('aria-expanded',String(open));cover.setAttribute('aria-label',open?'Закрыть открытку':'Открыть открытку');document.querySelector('#inside').setAttribute('aria-hidden',String(!open));document.querySelector('.face.back').setAttribute('aria-hidden',String(!open));toggle.textContent=open?'Закрыть открытку':'Открыть открытку';if(open){burst=8;startType()}else resetType()}
+async function turn(){if(!await ready)return;scene.classList.add('armed');open=!open;scene.classList.toggle('open',open);main.classList.toggle('opened',open);cover.setAttribute('aria-expanded',String(open));cover.setAttribute('aria-label',open?'Закрыть открытку':'Открыть открытку');document.querySelector('#inside').setAttribute('aria-hidden',String(!open));document.querySelector('.face.back').setAttribute('aria-hidden',String(!open));toggle.textContent=open?'Закрыть открытку':'Открыть открытку';if(open){burst=8;startType()}else {clearTimeout(typingTimer);typingTimer=setTimeout(()=>{if(!open)resetType()},reduced?0:1450)}}
 toggle.onclick=turn;cover.onclick=turn;cover.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();turn()}};
 const canvas=document.querySelector('#snow'),ctx=canvas.getContext('2d');function resize(){w=innerWidth;h=innerHeight;const d=Math.min(devicePixelRatio||1,2);canvas.width=w*d;canvas.height=h*d;ctx.setTransform(d,0,0,d,0,0)}
 resize();addEventListener('resize',resize);for(let i=0;i<38;i++)flakes.push({x:Math.random(),y:Math.random(),r:Math.random()*1.25+.4,s:10+Math.random()*21,a:.14+Math.random()*.42,p:Math.random()*6.28})
