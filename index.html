@@ -61,15 +61,17 @@ body{background-image:var(--grain),radial-gradient(ellipse at 50% 35%,#3e2d29 0%
 .front .greeting,.front .small,.front .seal{text-shadow:0 1px 1px #39131d,0 -1px 0 #d9b17c42}
 .photo-frame{background-image:var(--grain),linear-gradient(110deg,#fffdf5,#f4e9d8);background-blend-mode:soft-light,normal}
 .action,.leaf{touch-action:manipulation}
+
+.message .type-char{font-weight:inherit;position:relative;visibility:visible}.message.typing .type-char:not(.typed){visibility:hidden}.message.typing .type-char.current:after{content:"";position:absolute;right:-2px;top:17%;height:72%;width:1px;background:currentColor;opacity:.7}.message.typing{animation:none!important}.face.back{grid-template-rows:1fr;padding:15px 15px 17px}.photo-frame{width:min(80%,275px)}
 </style></head><body>
 <canvas id="snow" aria-hidden="true"></canvas><main id="main">
-<div class="eyebrow" id="eyebrow">Личное поздравление • 31 декабря</div>
+<div class="eyebrow" id="eyebrow">31.12.2026</div>
 <div class="scene" id="scene">
 <div class="book">
-<div class="base" id="inside" aria-hidden="true"><div class="heart">♡</div><p class="message">Самое лучшее, что случилось со мной в этом году – это ты.<span>С Новым годом, любимая! ❤️</span></p><div class="signature" id="signature">С любовью</div></div>
+<div class="base" id="inside" aria-hidden="true"><div class="heart">♡</div><p class="message">Самое лучшее, что случилось со мной в этом году – это ты<span>С Новым годом, любимая! ❤️</span></p><div class="signature" id="signature">С любовью</div></div>
 <div class="leaf" id="cover" role="button" tabindex="0" aria-label="Открыть открытку" aria-expanded="false">
 <div class="face front"><i class="corner"></i><i class="corner tr"></i><i class="corner br"></i><i class="corner bl"></i><div class="small">С Новым годом</div><div class="year">2027</div><div class="greeting" id="recipient">Для тебя</div><div class="rule"></div><div class="seal">♥</div></div>
-<div class="face back" aria-hidden="true"><div class="photo-frame"><img alt="Наша совместная фотография" id="photo"></div><div class="caption">Наше маленькое счастье</div></div>
+<div class="face back" aria-hidden="true"><div class="photo-frame"><img alt="Наша совместная фотография" id="photo"></div></div>
 </div></div></div>
 <button class="action" id="toggle">Открыть открытку</button>
 <section id="bad" hidden style="text-align:center"><h1>Открытка ждёт тебя</h1><p>Открой полную ссылку, которую тебе прислали.</p></section>
@@ -80,7 +82,19 @@ let open=false,burst=1,w=0,h=0,flakes=[],last=0;
 function decode64(s){return Uint8Array.from(atob(s),x=>x.charCodeAt(0))}
 async function loadPhoto(){try{let content;if(typeof PHOTO==='string'){content={image:PHOTO,to:'Для тебя, Алина',from:'С любовью, Милан'};img.src=content.image}else{const key=location.hash.slice(1);if(!key)throw Error('Missing key');const k=await crypto.subtle.importKey('raw',decode64(key.replace(/-/g,'+').replace(/_/g,'/')),'AES-GCM',false,['decrypt']);const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:decode64(PHOTO.iv)},k,decode64(PHOTO.data));content=JSON.parse(new TextDecoder().decode(plain));img.src='data:image/jpeg;base64,'+content.image}document.querySelector('#recipient').textContent=content.to;document.querySelector('#signature').textContent=content.from;return true}catch(e){scene.hidden=true;toggle.hidden=true;document.querySelector('#eyebrow').hidden=true;document.querySelector('#bad').hidden=false;return false}}
 const ready=loadPhoto();
-async function turn(){if(!await ready)return;scene.classList.add('armed');open=!open;scene.classList.toggle('open',open);main.classList.toggle('opened',open);cover.setAttribute('aria-expanded',String(open));cover.setAttribute('aria-label',open?'Закрыть открытку':'Открыть открытку');document.querySelector('#inside').setAttribute('aria-hidden',String(!open));document.querySelector('.face.back').setAttribute('aria-hidden',String(!open));toggle.textContent=open?'Закрыть открытку':'Открыть открытку';if(open)burst=8}
+const message=document.querySelector('.message');
+let chars=[],typingTimer=null;
+function prepareType(){
+ const nodes=[...message.childNodes].filter(n=>n.nodeType===3);
+ const second=message.querySelector('span');nodes.push(...[...second.childNodes].filter(n=>n.nodeType===3));
+ const seg=typeof Intl.Segmenter==='function'?new Intl.Segmenter('ru',{granularity:'grapheme'}):null;
+ for(const n of nodes){const frag=document.createDocumentFragment();const values=seg?[...seg.segment(n.textContent)].map(x=>x.segment):Array.from(n.textContent);for(const char of values){const b=document.createElement('b');b.className='type-char';b.textContent=char;frag.appendChild(b);chars.push(b)}n.replaceWith(frag)}
+}
+prepareType();
+function resetType(){clearTimeout(typingTimer);message.classList.remove('typing');for(const c of chars)c.classList.remove('typed','current')}
+function startType(){resetType();if(reduced)return;message.classList.add('typing');let i=0;function next(){if(!open)return;if(i>0)chars[i-1].classList.remove('current');if(i>=chars.length){message.classList.remove('typing');return}const c=chars[i++];c.classList.add('typed','current');typingTimer=setTimeout(next,c.textContent===' '?18:38)}typingTimer=setTimeout(next,860)}
+
+async function turn(){if(!await ready)return;scene.classList.add('armed');open=!open;scene.classList.toggle('open',open);main.classList.toggle('opened',open);cover.setAttribute('aria-expanded',String(open));cover.setAttribute('aria-label',open?'Закрыть открытку':'Открыть открытку');document.querySelector('#inside').setAttribute('aria-hidden',String(!open));document.querySelector('.face.back').setAttribute('aria-hidden',String(!open));toggle.textContent=open?'Закрыть открытку':'Открыть открытку';if(open){burst=8;startType()}else resetType()}
 toggle.onclick=turn;cover.onclick=turn;cover.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();turn()}};
 const canvas=document.querySelector('#snow'),ctx=canvas.getContext('2d');function resize(){w=innerWidth;h=innerHeight;const d=Math.min(devicePixelRatio||1,2);canvas.width=w*d;canvas.height=h*d;ctx.setTransform(d,0,0,d,0,0)}
 resize();addEventListener('resize',resize);for(let i=0;i<38;i++)flakes.push({x:Math.random(),y:Math.random(),r:Math.random()*1.25+.4,s:10+Math.random()*21,a:.14+Math.random()*.42,p:Math.random()*6.28})
